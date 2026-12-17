@@ -6,15 +6,27 @@
 <title>شاشة يعمر — عرض المقر</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/amiri@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/amiri@5/700.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/tajawal@5/arabic-400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/tajawal@5/arabic-700.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/tajawal@5/arabic-800.css">
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
-  :root{--g900:#00281a;--g800:#003824;--g700:#005438;--g600:#08704c;--g400:#3cb87a;--gold:#e6ca8d;--gold2:#c9a75e}
+  /* ===== هوية يعمر: الخطوط والألوان ===== */
+  @font-face{font-family:"DGShamael";src:url("assets/DGShamael-Regular.ttf") format("truetype");font-display:swap}
+  @font-face{font-family:"NeoSansArabic";src:url("assets/NeoSansArabicMedium.ttf") format("truetype");font-display:swap}
+  :root{
+    --g900:#0b2a20;   /* أخضر داكن جدًا */
+    --g800:#103f31;   /* أخضر يعمر الداكن */
+    --g700:#143f32;
+    --g600:#08704C;   /* أخضر يعمر الأساسي */
+    --g400:#4D7A61;   /* أخضر مريمي */
+    --gold:#A2B366;   /* زيتوني يعمر (من دليل الهوية) */
+    --gold2:#B5C285;
+    --cream:#EFD664;  /* أصفر يعمر (من دليل الهوية) */
+    --light:#F8F4ED;  /* الأبيض الدافئ (من دليل الهوية) */
+    --brown:#7B4F28;  /* البني (اللون الأساسي الثاني) */
+  }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{width:100%;height:100%;overflow:hidden;background:#000;cursor:none}
-  body{font-family:"Tajawal",sans-serif;color:#fff}
+  body{font-family:"DGShamael","NeoSansArabic",sans-serif;color:#fff}
 
   .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
   .screen{position:relative;width:min(100vw,177.78vh);height:min(56.25vw,100vh);overflow:hidden;background:var(--g800);
@@ -26,9 +38,11 @@
   @keyframes kenburns{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.14) translate(-1.5%,-1%)}}
   .shade{position:absolute;inset:0;pointer-events:none;
     background:
-      linear-gradient(to left,rgba(0,32,20,.88) 0%,rgba(0,40,26,.62) 42%,rgba(0,0,0,.18) 75%),
+      linear-gradient(to left,rgba(16,63,49,.92) 0%,rgba(8,112,76,.55) 45%,rgba(0,0,0,.15) 78%),
       linear-gradient(to top,rgba(0,20,12,.85) 0%,transparent 30%),
       linear-gradient(to bottom,rgba(0,20,12,.55) 0%,transparent 22%)}
+  .pattern{position:absolute;inset:0;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg fill='%23A2B366'%3E%3Cpath d='M90 10 L94 26 L110 30 L94 34 L90 50 L86 34 L70 30 L86 26 Z'/%3E%3C/g%3E%3Cg fill='%23ffffff'%3E%3Cpath d='M18 50 V36 Q18 22 30 18 Q42 22 42 36 V50 Z'/%3E%3Crect x='29' y='10' width='2' height='8'/%3E%3C/g%3E%3C/svg%3E");background-size:7.5em 3.75em;
+    -webkit-mask-image:linear-gradient(to left,#000 0%,transparent 55%);mask-image:linear-gradient(to left,#000 0%,transparent 55%)}
   canvas#dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 
   /* ===== الشريط العلوي ===== */
@@ -44,15 +58,15 @@
 
   /* ===== الشريط السفلي: شريط أخبار + تقدم الشريحة ===== */
   .ticker{position:absolute;bottom:0;inset-inline:0;height:4.2em;z-index:6;display:flex;align-items:center;
-          background:linear-gradient(to top,rgba(0,24,15,.92),rgba(0,24,15,.7));border-top:1px solid rgba(230,202,141,.35)}
-  .ticker .lbl{flex:0 0 auto;height:100%;display:flex;align-items:center;padding:0 1.6em;background:var(--gold);color:var(--g800);font-weight:800;font-size:1.35em}
+          background:linear-gradient(to top,rgba(0,24,15,.92),rgba(0,24,15,.7));border-top:1px solid rgba(162,179,102,.35)}
+  .ticker .lbl{flex:0 0 auto;height:100%;display:flex;align-items:center;padding:0 1.6em;background:var(--cream);color:var(--g800);font-weight:800;font-size:1.35em}
   .ticker .rail{flex:1;overflow:hidden;white-space:nowrap;position:relative;height:100%}
   .ticker .run{position:absolute;top:50%;transform:translateY(-50%);display:inline-block;font-size:1.35em;animation:marquee 60s linear infinite;padding-inline-start:100%}
   .ticker .run span{margin-inline:2.2em}
   .ticker .run span::before{content:"✦";color:var(--gold);margin-inline-end:.8em}
   @keyframes marquee{from{transform:translate(0,-50%)}to{transform:translate(100%,-50%)}}
   .prog{position:absolute;bottom:4.2em;inset-inline:0;height:.28em;background:rgba(255,255,255,.12);z-index:6}
-  .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+  .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--cream))}
 
   /* ===== الشرائح ===== */
   .slide{position:absolute;inset:0;padding:10em 5em 7em;display:flex;align-items:center;gap:4em;z-index:4;
@@ -66,7 +80,7 @@
   .pill{display:inline-flex;align-items:center;gap:.6em;padding:.45em 1.3em;border-radius:3em;background:rgba(255,255,255,.12);
         border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(6px);font-size:1.3em;font-weight:700}
   .pill::before{content:"";width:.55em;height:.55em;border-radius:50%;background:var(--gold);animation:pulse 2s infinite}
-  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(230,202,141,.7)}50%{box-shadow:0 0 0 .55em rgba(230,202,141,0)}}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(162,179,102,.7)}50%{box-shadow:0 0 0 .55em rgba(162,179,102,0)}}
 
   h1.hero{font-size:6.2em;font-weight:800;line-height:1.15;margin:.3em 0 .2em;text-shadow:0 .08em .3em rgba(0,0,0,.35)}
   h2.title{font-size:4.4em;font-weight:800;line-height:1.2;margin:.35em 0 .25em;text-shadow:0 .08em .3em rgba(0,0,0,.35)}
@@ -77,7 +91,7 @@
   .src{font-size:1.5em;color:var(--gold);margin-top:.4em}
 
   /* بطاقة الباركود مع شعاع المسح */
-  .qr-card{flex:0 0 auto;width:22em;background:#fff;border-radius:2em;padding:1.6em;text-align:center;color:var(--g800);
+  .qr-card{flex:0 0 auto;width:22em;background:var(--light);border-radius:2em;padding:1.6em;text-align:center;color:var(--g800);
            box-shadow:0 2em 4em rgba(0,0,0,.45);position:relative}
   .qr-box{position:relative;overflow:hidden;border-radius:.8em}
   .qr-box svg{width:100%;height:auto;display:block}
@@ -94,11 +108,11 @@
 
   /* ===== رسمة المسجد: ترسم نفسها ثم تمتلئ ===== */
   .art{flex:0 0 auto;width:34em;position:relative}
-  .art svg{width:100%;height:auto;display:block;overflow:visible;filter:drop-shadow(0 0 .8em rgba(230,202,141,.35))}
+  .art svg{width:100%;height:auto;display:block;overflow:visible;filter:drop-shadow(0 0 .8em rgba(162,179,102,.35))}
   .art .line{fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
   .art .pct{position:absolute;bottom:2.4em;inset-inline:0;text-align:center}
   .art .pct .n{font-size:5.4em;font-weight:800;color:#fff;line-height:1;text-shadow:0 .1em .4em rgba(0,0,0,.6)}
-  .art .pct .l{font-size:1.25em;color:var(--gold)}
+  .art .pct .l{font-size:1.25em;color:var(--cream)}
 
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2em;margin-top:1.8em;max-width:44em}
   .stat{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);border-radius:1.2em;padding:1em 1.2em}
@@ -114,7 +128,7 @@
   .ring{width:9em;height:9em;margin:2em auto 0;position:relative}
   .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
   .ring .n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:3.6em;font-weight:800}
-  .answer{font-size:5em;font-weight:800;color:var(--gold);margin-top:.4em;opacity:0;transform:scale(.6);transition:all .8s cubic-bezier(.2,1.4,.4,1)}
+  .answer{font-size:5em;font-weight:800;color:var(--cream);margin-top:.4em;opacity:0;transform:scale(.6);transition:all .8s cubic-bezier(.2,1.4,.4,1)}
   .answer.show{opacity:1;transform:scale(1)}
   .answer-note{font-size:1.6em;opacity:0;transition:opacity .8s .4s}
   .answer.show + .answer-note{opacity:.9}
@@ -132,8 +146,8 @@
   /* ===== الأرقام ===== */
   .center{flex-direction:column;justify-content:center;text-align:center}
   .big-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:2em;margin-top:2.4em;width:72em}
-  .big{background:rgba(0,0,0,.3);border:1px solid rgba(230,202,141,.35);backdrop-filter:blur(6px);border-radius:1.6em;padding:2em}
-  .big .v{font-size:5.6em;font-weight:800;color:var(--gold);line-height:1.1}
+  .big{background:rgba(0,0,0,.3);border:1px solid rgba(162,179,102,.35);backdrop-filter:blur(6px);border-radius:1.6em;padding:2em}
+  .big .v{font-size:5.6em;font-weight:800;color:var(--cream);line-height:1.1}
   .big .k{font-size:1.6em;margin-top:.4em}
 
   /* جوال يمسح الباركود */
@@ -149,7 +163,7 @@
 
   /* شركاء النجاح */
   .logos{display:grid;grid-template-columns:repeat(5,1fr);gap:1.6em;margin-top:2.6em;width:86em}
-  .logo-tile{background:#fff;border-radius:1.6em;height:12em;display:flex;align-items:center;justify-content:center;padding:1.6em;
+  .logo-tile{background:var(--light);border-radius:1.6em;height:12em;display:flex;align-items:center;justify-content:center;padding:1.6em;
              box-shadow:0 1.4em 3em rgba(0,0,0,.35);animation:bob 5s ease-in-out infinite}
   .logo-tile:nth-child(2){animation-delay:.6s}.logo-tile:nth-child(3){animation-delay:1.2s}.logo-tile:nth-child(4){animation-delay:1.8s}
   .logo-tile img{max-width:100%;max-height:100%;object-fit:contain}
@@ -160,8 +174,8 @@
   .greet .dates{display:flex;gap:1.4em;justify-content:center;margin-top:1.6em}
   .greet .dates div{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.18);border-radius:1.2em;padding:.8em 1.6em;font-size:1.7em;backdrop-filter:blur(6px)}
   .friday{margin-top:1.6em;font-size:2em;color:var(--gold);font-family:"Amiri",serif;font-weight:700}
-  .days-left{display:inline-flex;align-items:baseline;gap:.4em;margin-top:1.2em;font-size:1.5em;background:rgba(230,202,141,.16);border:1px solid rgba(230,202,141,.45);border-radius:.9em;padding:.4em 1em}
-  .days-left b{font-size:1.8em;color:var(--gold)}
+  .days-left{display:inline-flex;align-items:baseline;gap:.4em;margin-top:1.2em;font-size:1.5em;background:rgba(162,179,102,.16);border:1px solid rgba(162,179,102,.45);border-radius:.9em;padding:.4em 1em}
+  .days-left b{font-size:1.8em;color:var(--cream)}
   /* وضع الأذان */
   .adhan{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;
          background:radial-gradient(ellipse at center,rgba(8,112,76,.92),rgba(0,28,18,.97))}
@@ -173,22 +187,21 @@
   .soon{position:absolute;top:10.5em;left:50%;transform:translateX(-50%);z-index:7;display:none;background:var(--gold);color:var(--g800);
         font-weight:800;font-size:1.7em;padding:.5em 1.6em;border-radius:2em;box-shadow:0 1em 2em rgba(0,0,0,.35);animation:pulseBox 2s infinite}
   .soon.on{display:block}
-  @keyframes pulseBox{0%,100%{box-shadow:0 0 0 0 rgba(230,202,141,.7)}50%{box-shadow:0 0 0 1em rgba(230,202,141,0)}}
+  @keyframes pulseBox{0%,100%{box-shadow:0 0 0 0 rgba(162,179,102,.7)}50%{box-shadow:0 0 0 1em rgba(162,179,102,0)}}
   @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .chip .v,.stat .v,.big .v,.art .pct .n,.pray .count,.times b,.ring .n,.days-left b,.answer{font-family:"NeoSansArabic","DGShamael",sans-serif}
+  h1.hero,h2.title,.pill,.quiz .q,.greet .hello,.adhan .t2,.qr-cap{font-family:"DGShamael",sans-serif;font-weight:400}
+  .brand img{height:3.6em;width:auto;display:block;filter:brightness(0) invert(1);opacity:.97}
 </style>
 </head>
 <body>
 <div class="stage"><div class="screen" id="screen">
   <div class="bg" id="bgA"></div><div class="bg" id="bgB"></div>
-  <div class="shade"></div>
+  <div class="shade"></div><div class="pattern"></div>
   <canvas id="dust"></canvas>
 
   <div class="top">
-    <div class="brand">
-      <div class="mark">يعمر</div>
-      <div class="ar">جمعية يعمر للعناية بالمساجد</div>
-      <div class="en">Yaamur Association for Mosque Care</div>
-    </div>
+    <div class="brand"><img src="assets/logo-topline.svg" alt="جمعية يعمر للعناية بالمساجد"></div>
     <div class="meta">
       <div class="chip"><div class="k" id="nextLbl">الصلاة القادمة</div><div class="v" id="nextCount">--:--</div></div>
       <div class="chip"><div class="v" id="time">--:--</div><div class="s" id="date"></div></div>
@@ -203,7 +216,7 @@
 
   <div class="prog"><i id="progBar"></i></div>
   <div class="ticker">
-    <div class="lbl">يعمر</div>
+    <div class="lbl">أخبار يعمر</div>
     <div class="rail"><div class="run" id="ticker"></div></div>
   </div>
 </div></div>
@@ -299,6 +312,15 @@ QUIZ.push(
   { q:"ما المساجد الثلاثة التي تُشدّ إليها الرحال؟", a:"الحرام والنبوي والأقصى", n:"كما في الحديث المتفق عليه" },
   { q:"كم صلاة يوميًا ستُقام في مشاريعنا عند اكتمالها؟", a:"+11,200 صلاة", n:"2,240 مصلٍّ × 5 صلوات (تقديري عند امتلاء المساجد)" },
 );
+// أخبار يعمر (تظهر في الشريط السفلي)
+const NEWS = [
+  "افتتاح المقر الجديد لجمعية يعمر بتدشين مدير عام فرع وزارة الشؤون الإسلامية بالمنطقة الشرقية",
+  "تشرّفت جمعية يعمر بزيارة صاحب السمو الملكي الأمير سعود بن نايف بن عبدالعزيز، أمير المنطقة الشرقية",
+  "شراكة يعمر وجامعة الإمام عبدالرحمن بن فيصل بمذكرة تفاهم للعناية بالمساجد والمصليات الجامعية",
+  "يعمر تستقبل رئيس وأعضاء مجلس شباب أعمال الشرقية للتعريف بجهود العناية ببيوت الله",
+  "يعمر تستقبل وفد المركز الوطني لتنمية الغطاء النباتي ومكافحة التصحر.. نحو مساجد خضراء ومستدامة",
+  "اتفاقية تعاون بين يعمر وشركة التميمي للطاقة لدعم واستدامة مشاريع العناية بالمساجد",
+];
 const TICKER = [
   "ساهم في بناء بيت من بيوت الله — امسح الباركود وتبرّع الآن",
   "أربعة مساجد تُبنى الآن بدعمكم في الدمام",
@@ -377,7 +399,7 @@ function mosqueSVG(id){
     <rect x="30" y="80" width="22" height="180"/><path d="M27 80 L41 48 L55 80 Z"/><rect x="268" y="80" width="22" height="180"/><path d="M265 80 L279 48 L293 80 Z"/>`;
   return `<svg viewBox="0 0 320 300" aria-hidden="true">
     <defs><clipPath id="c${id}">${solid}</clipPath>
-      <linearGradient id="g${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#b8924a"/><stop offset="1" stop-color="#f6e2b0"/></linearGradient></defs>
+      <linearGradient id="g${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7f9150"/><stop offset="1" stop-color="#e7d79d"/></linearGradient></defs>
     <g clip-path="url(#c${id})"><rect class="fill" x="0" y="300" width="320" height="0" fill="url(#g${id})" opacity=".9"/></g>
     ${parts.map(d=>`<path class="line" d="${d}"/>`).join("")}
   </svg>`;
@@ -406,7 +428,7 @@ S.push({ html:`<section class="slide"><div class="content">
 S.push({ kind:"quiz", html:`<section class="slide quiz"><span class="pill in d1">هل تعلم؟</span>
   <div class="q in d2" data-q></div>
   <div class="ring in d3"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="7"/>
-    <circle data-arc cx="50" cy="50" r="44" fill="none" stroke="#e6ca8d" stroke-width="7" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><div class="n" data-n>5</div></div>
+    <circle data-arc cx="50" cy="50" r="44" fill="none" stroke="#A2B366" stroke-width="7" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><div class="n" data-n>5</div></div>
   <div class="answer" data-a></div><div class="answer-note" data-an></div></section>` });
 // 4–7) المشاريع
 PROJECTS.forEach((p,i)=> S.push({ kind:"project", pi:i, progress:p.progress, html:`<section class="slide">
@@ -453,7 +475,11 @@ document.getElementById("slides").innerHTML = S.map(s=>s.html).join("");
 const slides = [...document.querySelectorAll(".slide")];
 
 /* الشريط السفلي */
-document.getElementById("ticker").innerHTML = [...TICKER,...TICKER].map(t=>`<span>${t}</span>`).join("");
+// الأخبار بين الرسائل: خبر ثم رسالة
+const tickItems = []; for(let i=0;i<Math.max(NEWS.length,TICKER.length);i++){ if(NEWS[i]) tickItems.push("📰 "+NEWS[i]); if(TICKER[i]) tickItems.push(TICKER[i]); }
+const runEl = document.getElementById("ticker");
+runEl.innerHTML = tickItems.map(t=>`<span>${t}</span>`).join("");
+runEl.style.animationDuration = Math.max(60, tickItems.join("").length * 0.22) + "s";  // سرعة ثابتة مهما زادت الأخبار
 
 /* الباركود */
 (function(){ if(typeof qrcode!=="function") return;
@@ -480,7 +506,7 @@ function nextBg(src){
   size(); addEventListener("resize",size);
   (function loop(){ x.clearRect(0,0,W,H);
     for(const p of P){ p.y-=p.v; p.a+=.02; p.x+=Math.sin(p.a)*.3; if(p.y<-5){p.y=H+5;p.x=Math.random()*W;}
-      const o=.25+.35*Math.sin(p.a*1.3)**2; x.beginPath(); x.arc(p.x,p.y,p.r,0,7); x.fillStyle=`rgba(230,202,141,${o})`; x.fill(); }
+      const o=.25+.35*Math.sin(p.a*1.3)**2; x.beginPath(); x.arc(p.x,p.y,p.r,0,7); x.fillStyle=`rgba(162,179,102,${o})`; x.fill(); }
     requestAnimationFrame(loop); })();
 })();
 
