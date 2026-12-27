@@ -246,6 +246,8 @@ const PRAYER_OFF_MIN = 30;                  // مدة الإطفاء بالدق�
 const ADHAN_NOTICE_MIN = 0;                 // 0 = بدون شاشة "حان الآن موعد أذان"
 // 🔀 ترتيب الشرائح يتغير كل يوم (التحية أول، ودعوة التبرع آخر)
 const SHUFFLE_DAILY = true;
+// 📋 محتوى الشاشة من Google Sheet (الأخبار، الشريط، الآيات، الأحاديث، هل تعلم، المساجد)
+const CONTENT_SHEET_ID = "14tyAZAJR0-gG9eTbhvh9QuJ2BIJ3XJ4ocohFn-NSrhY";
 
 // صور الخلفية من موقع يعمر (أو ضع الصور بجانب هذا الملف: bg/1.jpg …)
 const BG_IMAGES = [
@@ -454,7 +456,44 @@ const qrCard = (cap, w) => `<div class="qr-card in d3" ${w?`style="width:${w}em"
   <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
   <div class="qr-box" data-qr></div><div class="qr-cap">${cap}</div><div class="qr-sub">${DONATE_LABEL}</div></div>`;
 
+/* 📋 قراءة المحتوى من الجدول — لو فشل، تبقى القيم المكتوبة في الكود */
+function parseCSV(t){ const rows=[]; let row=[], cur="", q=false;
+  for(let i=0;i<t.length;i++){ const c=t[i];
+    if(q){ if(c=='"'){ if(t[i+1]=='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if(c=='"') q=true; else if(c==','){ row.push(cur); cur=""; }
+    else if(c=='\n'){ row.push(cur); rows.push(row); row=[]; cur=""; } else if(c!='\r') cur+=c; }
+  if(cur!==""||row.length){ row.push(cur); rows.push(row); } return rows; }
+async function sheetTab(name){
+  const url=`https://docs.google.com/spreadsheets/d/${CONTENT_SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(name)}&t=${Date.now()}`;
+  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),7000);
+  try{ const r=await fetch(url,{cache:"no-store",signal:ctl.signal}); if(!r.ok) return null; const txt=await r.text();
+    if(/<html/i.test(txt)) return null; return parseCSV(txt).slice(1).map(r=>r.map(c=>c.trim())).filter(r=>r[0]); }
+  catch(e){ return null; } finally{ clearTimeout(to); } }
+const shown = (r,i)=> (r[i]||"").trim()!=="لا";
+const fmtNum = v => /^\d{4,}$/.test(v) ? Number(v).toLocaleString("en-US") : v;
+function replaceArr(arr, items){ if(items && items.length){ arr.length=0; arr.push(...items); } }
+let SHEET_SNAPSHOT = null;
+async function loadSheet(){
+  if(!CONTENT_SHEET_ID) return null;
+  const [news,tick,ayat,had,quiz,mosq] = await Promise.all(["الأخبار","رسائل الشريط","الآيات","الأحاديث","هل تعلم","المساجد"].map(sheetTab));
+  const snap = JSON.stringify([news,tick,ayat,had,quiz,mosq]);
+  if(news) replaceArr(NEWS, news.filter(r=>shown(r,1)).map(r=>r[0]));
+  if(tick) replaceArr(TICKER, tick.filter(r=>shown(r,1)).map(r=>r[0]));
+  if(ayat) replaceArr(TEXTS, ayat.filter(r=>shown(r,2)).map(r=>({t:r[0], s:r[1]||"", q:true})));
+  if(had)  replaceArr(HADITH, had.filter(r=>shown(r,2)).map(r=>({t:r[0], s:r[1]||""})));
+  if(quiz) replaceArr(QUIZ, quiz.filter(r=>shown(r,3)).map(r=>({q:r[0], a:r[1]||"", n:r[2]||""})));
+  if(mosq){ const byName = Object.fromEntries(mosq.map(r=>[r[0], r]));
+    const keep = PROJECTS.filter(p=>{ const r=byName[p.name]; if(!r) return true; if(!shown(r,3)) return false;
+      if(r[1]) p.people=fmtNum(r[1]); if(r[2]) p.area=fmtNum(r[2]); return true; });
+    if(keep.length){ PROJECTS.length=0; PROJECTS.push(...keep); } }
+  return snap;
+}
+// كل 5 دقائق: لو تغيّر الجدول، الشاشة تحدّث نفسها
+setInterval(async()=>{ if(!SHEET_SNAPSHOT) return; const [a,b,c,d,e,f]=await Promise.all(["الأخبار","رسائل الشريط","الآيات","الأحاديث","هل تعلم","المساجد"].map(sheetTab));
+  if(!a&&!b&&!c&&!d&&!e&&!f) return; if(JSON.stringify([a,b,c,d,e,f])!==SHEET_SNAPSHOT) location.reload(); }, 5*60*1000);
+
 async function start(){
+  SHEET_SNAPSHOT = await loadSheet();
   await Promise.all(PROJECTS.map(syncProject));
 const S = [];
 // 0) التحية حسب الوقت
