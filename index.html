@@ -187,6 +187,9 @@
   .soon{position:absolute;top:10.5em;left:50%;transform:translateX(-50%);z-index:7;display:none;background:var(--gold);color:var(--g800);
         font-weight:800;font-size:1.7em;padding:.5em 1.6em;border-radius:2em;box-shadow:0 1em 2em rgba(0,0,0,.35);animation:pulseBox 2s infinite}
   .soon.on{display:block}
+  .sleep{position:fixed;inset:0;z-index:100;background:#000;display:none;cursor:none}
+  .sleep.on{display:block}
+  .occ .big-num{font-size:9em;font-weight:800;color:var(--gold);line-height:1;margin:.15em 0}
   @keyframes pulseBox{0%,100%{box-shadow:0 0 0 0 rgba(162,179,102,.7)}50%{box-shadow:0 0 0 1em rgba(162,179,102,0)}}
   @keyframes fadeIn{from{opacity:0}to{opacity:1}}
   .chip .v,.stat .v,.big .v,.art .pct .n,.pray .count,.times b,.ring .n,.days-left b,.answer{font-family:"NeoSansArabic","DGShamael",sans-serif}
@@ -210,6 +213,7 @@
 
   <div id="slides"></div>
   <div class="soon" id="soon"></div>
+  <div class="sleep" id="sleep"></div>
   <div class="adhan" id="adhan"><div class="art" id="adhanArt"></div>
     <div class="t1">حان الآن موعد أذان</div><div class="t2" id="adhanName"></div>
     <div class="t3">﴿ إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا ﴾</div></div>
@@ -229,6 +233,19 @@ const DONATE_URL = "https://store.yaamur.org.sa/";      // الباركود يف
 const DONATE_LABEL = "store.yaamur.org.sa";
 const SLIDE_SECONDS = 11;                                 // مدة كل شريحة بالثواني
 const PHONE = "920011240";
+
+// ⏰ أوقات تشغيل الشاشة — خارجها تصير الشاشة سوداء
+const WORK_DAYS  = [0,1,2,3,4];          // 0=الأحد … 4=الخميس (الجمعة والسبت مطفية)
+const WORK_START = "07:30";              // بداية التشغيل
+const WORK_END   = "16:00";              // نهاية التشغيل
+const HOLIDAYS   = [];                   // إجازات إضافية بالتاريخ الميلادي، مثل: "2027-03-30"
+const AUTO_HOLIDAYS = true;              // إطفاء تلقائي في العيدين ويوم التأسيس واليوم الوطني
+// 🕌 صلاة الموظفين في المقر — الشاشة تطفي نص ساعة من كل وقت
+const OFFICE_PRAYERS = ["12:00", "15:00"];  // الظهر والعصر
+const PRAYER_OFF_MIN = 30;                  // مدة الإطفاء بالدقائق
+const ADHAN_NOTICE_MIN = 0;                 // 0 = بدون شاشة "حان الآن موعد أذان"
+// 🔀 ترتيب الشرائح يتغير كل يوم (التحية أول، ودعوة التبرع آخر)
+const SHUFFLE_DAILY = true;
 
 // صور الخلفية من موقع يعمر (أو ضع الصور بجانب هذا الملف: bg/1.jpg …)
 const BG_IMAGES = [
@@ -304,13 +321,10 @@ const HADITH = [
 // هل تعلم؟ — سؤال، عدّ تنازلي، ثم الجواب
 const QUIZ = [
   { q:"ما أول مسجد بُني في الإسلام؟", a:"مسجد قباء", n:"بناه النبي ﷺ عند مقدمه المدينة" },
-  { q:"كم مصلّيًا تتسع لهم مشاريع يعمر الأربعة الجارية؟", a:"2,240 مصلٍّ", n:"في الضباط والضاحية والأطباء وأمهات المؤمنين" },
-  { q:"كم مترًا مربعًا مساحة مشاريع البناء الجارية؟", a:"+17,800 م²", n:"بيوت لله تُبنى الآن في الدمام" },
 ];
 
 QUIZ.push(
   { q:"ما المساجد الثلاثة التي تُشدّ إليها الرحال؟", a:"الحرام والنبوي والأقصى", n:"كما في الحديث المتفق عليه" },
-  { q:"كم صلاة يوميًا ستُقام في مشاريعنا عند اكتمالها؟", a:"+11,200 صلاة", n:"2,240 مصلٍّ × 5 صلوات (تقديري عند امتلاء المساجد)" },
 );
 // أخبار يعمر (تظهر في الشريط السفلي)
 const NEWS = [
@@ -360,6 +374,38 @@ function prayerTimes(y,m,d){
     { n:"المغرب", h: maghrib },
     { n:"العشاء", h: maghrib + 1.5 },
   ];
+}
+function hijriParts(date){ // التاريخ الهجري (أم القرى) كأرقام
+  try{ const p=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn",{timeZone:"Asia/Riyadh",day:"numeric",month:"numeric",year:"numeric"})
+      .formatToParts(date||new Date()).reduce((o,x)=>(o[x.type]=parseInt(x.value,10),o),{});
+    return { y:p.year, m:p.month, d:p.day }; }catch(e){ return null; } }
+function riyadhDow(){ return ({Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6})[new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Riyadh",weekday:"short"}).format(new Date())]; }
+function isHoliday(){
+  const n=riyadhNow(), iso=`${n.y}-${String(n.m).padStart(2,"0")}-${String(n.d).padStart(2,"0")}`;
+  if (HOLIDAYS.includes(iso)) return true;
+  if (!AUTO_HOLIDAYS) return false;
+  if ((n.m===2&&n.d===22)||(n.m===9&&n.d===23)) return true;              // يوم التأسيس واليوم الوطني
+  const h=hijriParts(); if(!h) return false;
+  return (h.m===10 && h.d<=4) || (h.m===12 && h.d>=9 && h.d<=13);        // عيد الفطر وعيد الأضحى
+}
+function isWorkTime(){
+  const n=riyadhNow(), toH=t=>{const [a,b]=t.split(":").map(Number); return a+b/60;};
+  return WORK_DAYS.includes(riyadhDow()) && !isHoliday() && n.h>=toH(WORK_START) && n.h<toH(WORK_END);
+}
+function occasion(){ // مناسبة اليوم (هجري أو وطني)
+  const n=riyadhNow(), h=hijriParts();
+  if (n.m===2&&n.d===22) return {pill:"يوم التأسيس",title:"يوم بدينا",lead:"ذكرى تأسيس الدولة السعودية"};
+  if (n.m===9&&n.d===23) return {pill:"اليوم الوطني",title:"همّة حتى القمة",lead:"كل عام والوطن بخير"};
+  if (!h) return null;
+  if (h.m===9)  return {pill:"شهر رمضان المبارك",title:"رمضان كريم 🌙",num:h.d,lead:"اليوم من رمضان.. تقبّل الله منا ومنكم"};
+  if (h.m===10 && h.d<=4) return {pill:"عيد الفطر المبارك",title:"عيدكم مبارك",lead:"تقبّل الله منا ومنكم صالح الأعمال"};
+  if (h.m===12 && h.d===9) return {pill:"يوم عرفة",title:"خير يوم طلعت فيه الشمس",lead:"صيام يوم عرفة يكفّر السنة الماضية والباقية"};
+  if (h.m===12 && h.d>=10 && h.d<=13) return {pill:"عيد الأضحى المبارك",title:"عيدكم مبارك",lead:"تقبّل الله منا ومنكم"};
+  if (h.m===12 && h.d<=8) return {pill:"العشر من ذي الحجة",title:"أفضل أيام الدنيا",lead:"أيام العمل الصالح فيها أحب إلى الله"};
+  if (h.m===7 || h.m===8){ // عدّ تنازلي لرمضان
+    for(let k=1;k<=70;k++){ const t=hijriParts(new Date(Date.now()+k*86400000)); if(t && t.m===9 && t.d===1)
+      return {pill:"اللهم بلّغنا رمضان",title:"بقي على رمضان",num:k,lead:"يومًا.. فاستعدّوا لشهر الخير"}; } }
+  return null;
 }
 function riyadhNow(){ // ساعة الرياض كأرقام
   const p = new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Riyadh",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})
@@ -432,15 +478,12 @@ S.push({ kind:"quiz", html:`<section class="slide quiz"><span class="pill in d1"
   <div class="answer" data-a></div><div class="answer-note" data-an></div></section>` });
 // 4–7) المشاريع
 PROJECTS.forEach((p,i)=> S.push({ kind:"project", pi:i, progress:p.progress, html:`<section class="slide">
-  <div class="art">${mosqueSVG(i)}<div class="pct"><div class="n"><span data-count="${p.progress}">0</span>%</div><div class="l">نسبة الإنجاز</div></div></div>
+  <div class="art">${mosqueSVG(i)}</div>
   <div class="content"><span class="pill in d1">يُبنى الآن بدعمكم</span>
-    <h2 class="title in d2">${p.name}</h2><span class="chip-stage in d2">المرحلة الحالية: ${p.stage}</span>
-    <div class="bar in d3"><i></i></div>
-    <div><span class="days-left in d3" data-end="${p.end}"></span></div>
+    <h2 class="title in d2">${p.name}</h2>
     <div class="stats in d4"><div class="stat"><div class="v">${p.people}</div><div class="k">مصلٍّ</div></div>
-      <div class="stat"><div class="v">${p.area}</div><div class="k">م² المساحة</div></div>
-      <div class="stat"><div class="v">${p.end}</div><div class="k">الإنجاز المتوقع</div></div></div></div>
-  ${qrCard("شارك في بنائه",17)}</section>` }));
+      <div class="stat"><div class="v">${p.area}</div><div class="k" style="white-space:nowrap">مساحة الأرض م²</div></div></div></div>
+  ${qrCard("للمساهمة في مشاريع الجمعية",17)}</section>` }));
 // 8) الحديث
 S.push({ kind:"hadith", html:`<section class="slide"><div class="content">
   <span class="pill in d1">بيتٌ في الجنة</span>
@@ -456,13 +499,6 @@ S.push({ html:`<section class="slide center"><span class="pill in d1">دعاءٌ
 // 9) الصلاة القادمة
 S.push({ kind:"pray", html:`<section class="slide pray"><span class="pill in d1">مواقيت الصلاة — الدمام</span>
   <div class="name in d2" data-pn></div><div class="count in d2" data-pc>--:--</div><div class="times in d3" data-pt></div></section>` });
-// 10) الأرقام
-S.push({ html:`<section class="slide center"><span class="pill in d1">مشاريعنا الجارية</span>
-  <h2 class="title in d2">مساجد تُبنى الآن بدعمكم</h2>
-  <div class="big-stats in d3" style="grid-template-columns:repeat(4,1fr);width:84em"><div class="big"><div class="v" data-count="4">0</div><div class="k">مشاريع بناء جارية</div></div>
-    <div class="big"><div class="v" data-count="17809">0</div><div class="k">م² مساحة المشاريع</div></div>
-    <div class="big"><div class="v" data-count="2240">0</div><div class="k">مصلٍّ تتسع لهم</div></div>
-    <div class="big"><div class="v" data-count="11200">0</div><div class="k">صلاة يوميًا عند اكتمالها (تقديري)</div></div></div></section>` });
 // 11) دعوة التبرع مع الجوال
 S.push({ html:`<section class="slide"><div class="content">
   <span class="pill in d1">أجرٌ لا ينقطع</span>
@@ -471,6 +507,18 @@ S.push({ html:`<section class="slide"><div class="content">
   <div class="phone in d2"><div class="scr"><div class="heart">♥</div><div class="t">تبرّع الآن</div><div style="font-size:1em;opacity:.8">صدقة جارية</div></div></div>
   ${qrCard("امسح وتبرّع")}</section>` });
 
+// 🌙 شريحة المناسبة (تطلع لحالها حسب التاريخ)
+const occ = occasion();
+if (occ) S.splice(1,0,{ kind:"occasion", html:`<section class="slide center occ"><span class="pill in d1">${occ.pill}</span>
+  <h1 class="hero in d2">${occ.title}</h1>${occ.num?`<div class="big-num in d2">${occ.num}</div>`:""}<p class="lead in d3" style="margin-inline:auto">${occ.lead}</p></section>` });
+// 🔀 ترتيب مختلف كل يوم
+if (SHUFFLE_DAILY && S.length>3){
+  const fixedHead = occ ? 2 : 1, head=S.slice(0,fixedHead), tail=S.slice(-1), mid=S.slice(fixedHead,-1);
+  let seed = Math.floor(Date.now()/86400000) * 9301 + 49297;
+  const rnd=()=>{ seed=(seed*9301+49297)%233280; return seed/233280; };
+  for(let i=mid.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [mid[i],mid[j]]=[mid[j],mid[i]]; }
+  S.length=0; S.push(...head,...mid,...tail);
+}
 document.getElementById("slides").innerHTML = S.map(s=>s.html).join("");
 const slides = [...document.querySelectorAll(".slide")];
 
@@ -524,7 +572,10 @@ function tick(){
   document.getElementById("nextCount").textContent = fmtDur(np.secs);
   // وضع الأذان: من وقت الأذان ولمدة 12 دقيقة، وتنبيه قبل 10 دقائق
   const n2=riyadhNow(), soonEl=document.getElementById("soon"), ad=document.getElementById("adhan");
-  const cur = np.today.filter(p=>!p.sun).find(p=> n2.h>=p.h && n2.h < p.h + 12/60);
+  const cur = np.today.filter(p=>!p.sun).find(p=> n2.h>=p.h && n2.h < p.h + ADHAN_NOTICE_MIN/60);
+  const prayOff = OFFICE_PRAYERS.some(t=>{ const [a,b]=t.split(":").map(Number), st=a+b/60; return n2.h>=st && n2.h < st + PRAYER_OFF_MIN/60; });
+  document.getElementById("sleep").classList.toggle("on", !isWorkTime() || prayOff);
+  window.__lastTick = Date.now();
   if (cur){ if(!ad.classList.contains("on")){ document.getElementById("adhanName").textContent=cur.n;
       document.getElementById("adhanArt").innerHTML = mosqueSVG("adh").replace('class="fill" x="0" y="300" width="320" height="0"','class="fill" x="0" y="0" width="320" height="300"'); ad.classList.add("on"); } }
   else ad.classList.remove("on");
@@ -571,12 +622,11 @@ function show(n){
     for(let i=1;i<=5;i++) later(()=>num.textContent=5-i, i*1000);
     later(()=>{ s.querySelector(".ring").style.display="none"; a.classList.add("show"); }, 5200); }
   if (def.kind==="project"){
-    const lines=[...s.querySelectorAll(".line")], fill=s.querySelector(".fill"), bar=s.querySelector(".bar i");
+    const lines=[...s.querySelectorAll(".line")], fill=s.querySelector(".fill");
     lines.forEach((l,i)=>{ const L=l.getTotalLength(); l.style.transition="none"; l.style.strokeDasharray=L; l.style.strokeDashoffset=L;
       requestAnimationFrame(()=>{ l.style.transition=`stroke-dashoffset 1.6s ease ${i*.12}s`; l.style.strokeDashoffset=0; }); });
-    fill.setAttribute("y",300); fill.setAttribute("height",0); bar.style.transition="none"; bar.style.width="0";
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{ bar.style.transition=""; bar.style.width=def.progress+"%"; }));
-    later(()=>{ const h=300*def.progress/100, st=performance.now();
+    fill.setAttribute("y",300); fill.setAttribute("height",0);
+    later(()=>{ const h=300, st=performance.now();
       (function f(t){ const k=Math.min(1,(t-st)/2200), e=1-Math.pow(1-k,3); fill.setAttribute("y",300-h*e); fill.setAttribute("height",h*e); if(k<1) requestAnimationFrame(f); })(st); }, 1700); }
   if (def.kind==="pray"){ const np=nextPrayer();
     s.querySelector("[data-pt]").innerHTML = np.today.map(p=>`<div class="${p.n===np.name?"next":""}"><b>${fmtH(p.h)}</b><span>${p.n}</span></div>`).join(""); }
@@ -596,6 +646,14 @@ start();
 
 /* تحديث الصفحة كل ساعة، وملء الشاشة عند أول ضغطة */
 setTimeout(()=>location.reload(), 60*60*1000);
+// 🛠️ إصلاح ذاتي: لو صار خطأ أو وقفت الساعة، تعيد الصفحة تحميل نفسها
+window.addEventListener("error", ()=>setTimeout(()=>location.reload(), 60*1000));
+setInterval(()=>{ if (window.__lastTick && Date.now()-window.__lastTick > 30*1000) location.reload(); }, 15*1000);
+// 🔄 تحديث تلقائي: كل 5 دقائق تشيك هل فيه نسخة جديدة على GitHub
+(function(){ let first=null; const url=()=>location.href.split("#")[0].split("?")[0]+"?v="+Date.now();
+  const check=()=>fetch(url(),{cache:"no-store"}).then(r=>r.ok?r.text():null).then(t=>{ if(!t) return;
+    if(first===null) first=t; else if(t!==first) location.reload(); }).catch(()=>{});
+  check(); setInterval(check, 5*60*1000); })();
 document.addEventListener("click",()=>document.documentElement.requestFullscreen?.().catch(()=>{}),{once:true});
 </script>
 </body>
