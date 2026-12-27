@@ -261,6 +261,7 @@ const ADHAN_NOTICE_MIN = 0;                 // 0 = بدون شاشة "حان ا�
 const SHUFFLE_DAILY = true;
 // 🐢 الوضع الخفيف للأجهزة الضعيفة: يتفعّل تلقائياً لو الجهاز بطيء، أو بإضافة ?lite=1 للرابط (و ?lite=0 يلغيه)
 let LITE = /[?&]lite=1/.test(location.search) || (!/[?&]lite=0/.test(location.search) && (()=>{ try{ return localStorage.getItem("yaamurLite")==="1"; }catch(e){ return false; } })());
+if (!LITE && /Web0S|webOS|NetCast|SmartTV|Tizen/i.test(navigator.userAgent) && !/[?&]lite=0/.test(location.search)) LITE = true;   // متصفحات التلفزيونات ضعيفة
 if (LITE) document.documentElement.classList.add("lite");
 // 📋 محتوى الشاشة من Google Sheet (الأخبار، الشريط، الآيات، الأحاديث، هل تعلم، المساجد)
 const CONTENT_SHEET_ID = "14tyAZAJR0-gG9eTbhvh9QuJ2BIJ3XJ4ocohFn-NSrhY";
@@ -647,7 +648,12 @@ if (!LITE && !/[?&]lite=0/.test(location.search)) setTimeout(()=>{ let f=0; cons
 /* 🔆 منع الشاشة من الإطفاء (Wake Lock) — يشتغل في المتصفحات اللي تدعمه */
 let wakeLock=null;
 async function keepAwake(){ try{ if("wakeLock" in navigator && document.visibilityState==="visible") wakeLock = await navigator.wakeLock.request("screen"); }catch(e){} }
-keepAwake(); document.addEventListener("visibilitychange", keepAwake); setInterval(()=>{ if(!wakeLock || wakeLock.released) keepAwake(); }, 60000);
+keepAwake(); document.addEventListener("visibilitychange", keepAwake);
+// شاشات webOS (LG / LEVEL) وغيرها: فيديو صغير مخفي يشتغل باستمرار عشان شاشة التوقف ما تطلع
+(function(){ const v=document.createElement("video"); v.src="keepalive.mp4"; v.muted=true; v.loop=true; v.autoplay=true; v.playsInline=true;
+  v.setAttribute("muted",""); v.setAttribute("playsinline","");
+  v.style.cssText="position:fixed;bottom:0;left:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1";
+  document.body.appendChild(v); const p=()=>v.play().catch(()=>{}); p(); setInterval(()=>{ if(v.paused) p(); }, 30000); })(); setInterval(()=>{ if(!wakeLock || wakeLock.released) keepAwake(); }, 60000);
 
 /* الغبار الذهبي */
 (function(){
