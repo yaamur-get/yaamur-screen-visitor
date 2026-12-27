@@ -489,9 +489,10 @@ S.push({ kind:"hadith", html:`<section class="slide"><div class="content">
   <span class="pill in d1">بيتٌ في الجنة</span>
   <p class="verse" data-verse style="font-size:4em;margin-top:.3em"></p><p class="src in d4" data-src></p></div>${qrCard("ساهم ولو بطوبة")}</section>` });
 // شركاء النجاح
-S.push({ html:`<section class="slide center"><span class="pill in d1">شركاء النجاح</span>
-  <h2 class="title in d2">شكرًا لكل من ساهم في عمارة بيوت الله</h2>
-  <div class="logos in d3">${PARTNERS.map(p=>`<div><div class="logo-tile"><img src="${p.logo}" alt="${p.name}" onerror="this.parentNode.parentNode.style.display='none'"></div><div class="logo-cap">${p.name}</div></div>`).join("")}</div></section>` });
+S.push({ html:`<section class="slide center" style="gap:.8em"><span class="pill in d1">شركاء النجاح</span>
+  <h2 class="title in d2" style="font-size:4.2em;margin:.2em 0 .1em">شكرًا لكل من ساهم في عمارة بيوت الله</h2>
+  <div class="in d3" style="display:inline-block;background:#fff;border-radius:1.6em;padding:1em 1.6em;margin-top:.6em;box-shadow:0 1em 3em rgba(0,0,0,.25)">
+    <img src="partners.jpg" alt="شركاء النجاح" style="display:block;max-height:50vh;max-width:82vw;width:auto;height:auto"></div></section>` });
 // دعاء للمحسنين
 S.push({ html:`<section class="slide center"><span class="pill in d1">دعاءٌ لكل محسن</span>
   <p class="verse in d2" style="font-size:4.4em;max-width:16em;margin:.4em auto 0">اللهم اجعل ما قدّمه المحسنون في عمارة بيوتك نورًا لهم يوم يلقونك، وصدقةً جاريةً لا ينقطع أجرها</p>
