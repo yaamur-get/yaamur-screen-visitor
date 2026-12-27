@@ -195,7 +195,9 @@
   .urgent.on{display:block}
   /* 🐢 الوضع الخفيف */
   .lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-  .lite .bg.on{animation:none;transform:scale(1.02)} .lite canvas#dust{display:none}
+  .lite .bg.on{animation:none;transform:scale(1.02)} .lite canvas#dust{display:none} .lite .qr-box::after{display:none}
+  .lite .bg{transition:opacity .6s linear} .lite #soon,.lite .adhan.on{animation:none!important}
+  .lite body::after{content:"";position:fixed;left:.4em;bottom:.4em;width:.35em;height:.35em;border-radius:50%;background:#A2B366;opacity:.6;z-index:200}
   .lite .pill::before,.lite .phone,.lite .phone .heart,.lite .urgent,.lite [class*="scan"]::after{animation:none!important}
   .lite .chip,.lite .stat,.lite .times div,.lite .big,.lite .greet .dates div{background:rgba(0,0,0,.45)}
   @keyframes urgentPulse{0%,100%{box-shadow:0 10px 40px rgba(0,0,0,.45),0 0 0 0 rgba(180,35,24,.6)}50%{box-shadow:0 10px 40px rgba(0,0,0,.45),0 0 0 .5em rgba(180,35,24,0)}}
@@ -669,6 +671,7 @@ keepAwake(); document.addEventListener("visibilitychange", keepAwake);
 
 /* العدّادات */
 function countUp(el){ const t=+el.dataset.count, s=performance.now(), d=1800;
+  if (LITE){ el.textContent=t.toLocaleString("en-US"); return; }
   (function st(n){ const k=Math.min(1,(n-s)/d), e=1-Math.pow(1-k,3); el.textContent=Math.round(t*e).toLocaleString("en-US"); if(k<1) requestAnimationFrame(st); })(s); }
 
 /* الساعة والصلاة */
@@ -733,7 +736,10 @@ function show(n){
     requestAnimationFrame(()=>{ arc.style.transition="stroke-dashoffset 5s linear"; arc.style.strokeDashoffset=276.5; });
     for(let i=1;i<=5;i++) later(()=>num.textContent=5-i, i*1000);
     later(()=>{ s.querySelector(".ring").style.display="none"; a.classList.add("show"); }, 5200); }
-  if (def.kind==="project"){
+  if (def.kind==="project" && LITE){   // 🐢 الأجهزة الضعيفة: المسجد يظهر كامل مباشرة بدون رسم ولا تعبئة متحركة
+    s.querySelectorAll(".line").forEach(l=>{ l.style.transition="none"; l.style.strokeDasharray="none"; l.style.strokeDashoffset=0; });
+    const fill=s.querySelector(".fill"); fill.setAttribute("y",0); fill.setAttribute("height",300);
+  } else if (def.kind==="project"){
     const lines=[...s.querySelectorAll(".line")], fill=s.querySelector(".fill");
     lines.forEach((l,i)=>{ const L=l.getTotalLength(); l.style.transition="none"; l.style.strokeDasharray=L; l.style.strokeDashoffset=L;
       requestAnimationFrame(()=>{ l.style.transition=`stroke-dashoffset 1.6s ease ${i*.12}s`; l.style.strokeDashoffset=0; }); });
@@ -746,7 +752,7 @@ function show(n){
   // شريط التقدم
   const bar=document.getElementById("progBar"); bar.style.transition="none"; bar.style.width="0";
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ bar.style.transition=`width ${SLIDE_SECONDS}s linear`; bar.style.width="100%"; }));
-  const photos = def.kind==="project" ? (PROJECTS[def.pi].photos||[]) : [];
+  const photos = (def.kind==="project" && !LITE) ? (PROJECTS[def.pi].photos||[]) : [];   // 🐢 صور الكاميرات الضخمة ما تنعرض في الوضع الخفيف
   nextBg(photos.length ? photos[(cycle+0) % photos.length] : null);
 }
 let sinceGreet=0;
