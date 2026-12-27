@@ -196,7 +196,11 @@
   /* 🐢 الوضع الخفيف */
   .lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   .lite .bg.on{animation:none;transform:scale(1.02)} .lite canvas#dust{display:none} .lite .qr-box::after{display:none}
-  .lite .bg{transition:opacity .6s linear} .lite #soon,.lite .adhan.on{animation:none!important}
+  .lite .bg{transition:opacity .6s linear;will-change:auto}
+  /* 🐢 أهم شي للتلفزيون: نرسم الشريحة الحالية بس (الباقي مخفي تماماً) + بدون ظلال ثقيلة */
+  .lite .slide{transition:none;display:none} .lite .slide.active{display:flex}
+  .lite .slide .in{transition:opacity .4s linear;transform:none}
+  .lite .art svg{filter:none} .lite .qr-card{box-shadow:none} .lite .verse .w{filter:none} .lite #soon,.lite .adhan.on{animation:none!important}
   .lite body::after{content:"";position:fixed;left:.4em;bottom:.4em;width:.35em;height:.35em;border-radius:50%;background:#A2B366;opacity:.6;z-index:200}
   .lite .pill::before,.lite .phone,.lite .phone .heart,.lite .urgent,.lite [class*="scan"]::after{animation:none!important}
   .lite .chip,.lite .stat,.lite .times div,.lite .big,.lite .greet .dates div{background:rgba(0,0,0,.45)}
