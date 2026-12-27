@@ -532,7 +532,7 @@ async function loadSheet(){
 }
 // كل 5 دقائق: لو تغيّر الجدول، الشاشة تحدّث نفسها
 setInterval(async()=>{ if(!SHEET_SNAPSHOT) return; const [a,b,c,d,e,f]=await Promise.all(["الأخبار","رسائل الشريط","الآيات","الأحاديث","هل تعلم","المساجد"].map(sheetTab));
-  if(!a&&!b&&!c&&!d&&!e&&!f) return; if(JSON.stringify([a,b,c,d,e,f])!==SHEET_SNAPSHOT) location.reload(); }, 5*60*1000);
+  if(!a&&!b&&!c&&!d&&!e&&!f) return; if(JSON.stringify([a,b,c,d,e,f])!==SHEET_SNAPSHOT) reloadWhy("تغيّر محتوى الجدول"); }, 5*60*1000);
 
 async function start(){
   SHEET_SNAPSHOT = await loadSheet(); await fetchControl(); window.__welcomeJump=false;
@@ -676,6 +676,7 @@ function countUp(el){ const t=+el.dataset.count, s=performance.now(), d=1800;
 
 /* الساعة والصلاة */
 function tick(){
+  window.__lastTick = Date.now();
   const now=new Date();
   document.getElementById("time").textContent = now.toLocaleTimeString("ar-SA",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Riyadh"});
   try{ document.getElementById("date").textContent = now.toLocaleDateString("ar-SA-u-ca-islamic-umalqura",{weekday:"long",day:"numeric",month:"long",timeZone:"Asia/Riyadh"}); }catch(e){}
@@ -707,6 +708,7 @@ function typeWords(el,text){ el.innerHTML = text.split(" ").map(w=>`<span class=
   [...el.children].forEach((w,i)=>later(()=>w.classList.add("show"), 450 + i*260)); }
 
 function show(n){
+  window.__dbgIdx=n; window.__dbgN=slides.length;
   timers.forEach(clearTimeout); timers=[];
   slides.forEach(s=>s.classList.remove("active"));
   const s=slides[n], def=S[n]; s.classList.add("active");
@@ -768,14 +770,22 @@ cycle = dayNo - 1; next(); setInterval(next, SLIDE_SECONDS*1000); setInterval(ti
 start();
 
 /* تحديث الصفحة كل ساعة، وملء الشاشة عند أول ضغطة */
-setTimeout(()=>location.reload(), 60*60*1000);
+setTimeout(()=>reloadWhy("التحديث كل ساعة"), 60*60*1000);
 // 🛠️ إصلاح ذاتي: لو صار خطأ أو وقفت الساعة، تعيد الصفحة تحميل نفسها
-window.addEventListener("error", ()=>setTimeout(()=>location.reload(), 60*1000));
-setInterval(()=>{ if (window.__lastTick && Date.now()-window.__lastTick > 30*1000) location.reload(); }, 15*1000);
+// (الخطأ البسيط ما يعيد التحميل — بس لو الساعة وقفت فعلاً دقيقة كاملة)
+const LOG = (m)=>{ try{ const a=JSON.parse(localStorage.getItem("yaamurLog")||"[]"); a.push(new Date().toLocaleTimeString("en-GB",{timeZone:"Asia/Riyadh"})+" "+m); localStorage.setItem("yaamurLog", JSON.stringify(a.slice(-15))); }catch(e){} };
+const reloadWhy = (why)=>{ LOG("إعادة تحميل: "+why); location.reload(); };
+window.addEventListener("error", e=>LOG("خطأ: "+(e.message||"")+" @"+(e.lineno||"")));
+setInterval(()=>{ if (window.__lastTick && Date.now()-window.__lastTick > 60*1000) reloadWhy("الساعة وقفت"); }, 15*1000);
+// 🔎 تشخيص: افتح الرابط بـ ?debug=1 يطلع مربع فيه آخر الأحداث
+if (/[?&]debug=1/.test(location.search)) setInterval(()=>{ let d=document.getElementById("dbg");
+  if(!d){ d=document.createElement("pre"); d.id="dbg"; d.style.cssText="position:fixed;top:8em;left:1em;z-index:300;background:rgba(0,0,0,.8);color:#0f0;font:14px monospace;padding:.6em;max-width:45vw;white-space:pre-wrap;direction:ltr"; document.body.appendChild(d); }
+  let log=[]; try{ log=JSON.parse(localStorage.getItem("yaamurLog")||"[]"); }catch(e){}
+  d.textContent = "LITE="+LITE+"  slide="+window.__dbgIdx+"/"+window.__dbgN+"  up="+Math.round(performance.now()/1000)+"s\n"+navigator.userAgent.slice(0,90)+"\n"+log.join("\n"); }, 1000);
 // 🔄 تحديث تلقائي: كل 5 دقائق تشيك هل فيه نسخة جديدة على GitHub
 (function(){ let first=null; const url=()=>location.href.split("#")[0].split("?")[0]+"?v="+Date.now();
   const check=()=>fetch(url(),{cache:"no-store"}).then(r=>r.ok?r.text():null).then(t=>{ if(!t) return;
-    if(first===null) first=t; else if(t!==first) location.reload(); }).catch(()=>{});
+    if(first===null) first=t; else if(t!==first) reloadWhy("نسخة جديدة"); }).catch(()=>{});
   check(); setInterval(check, 5*60*1000); })();
 document.addEventListener("click",()=>document.documentElement.requestFullscreen?.().catch(()=>{}),{once:true});
 </script>
