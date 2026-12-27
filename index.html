@@ -205,8 +205,11 @@
   .lite .pill::before,.lite .phone,.lite .phone .heart,.lite .urgent,.lite [class*="scan"]::after{animation:none!important}
   .lite .chip,.lite .stat,.lite .times div,.lite .big,.lite .greet .dates div{background:rgba(0,0,0,.45)}
   @keyframes urgentPulse{0%,100%{box-shadow:0 10px 40px rgba(0,0,0,.45),0 0 0 0 rgba(180,35,24,.6)}50%{box-shadow:0 10px 40px rgba(0,0,0,.45),0 0 0 .5em rgba(180,35,24,0)}}
-  .sleep{position:fixed;inset:0;z-index:100;background:#000;display:none;cursor:none}
+  /* وضع السكون: مو أسود 100% — بعض التلفزيونات تطفي الشاشة لحالها لو الصورة سوداء تماماً وما ترجع */
+  .sleep{position:fixed;inset:0;z-index:100;background:#04140e;display:none;cursor:none;color:rgba(162,179,102,.55);font-family:"DGShamael",sans-serif}
   .sleep.on{display:block}
+  .sleep .sl{position:absolute;text-align:center;font-size:2.2em;line-height:1.5;transition:top 2s,left 2s;transform:translate(-50%,-50%)}
+  .sleep .sl small{display:block;font-size:.6em;opacity:.8;font-family:inherit}
   .occ .big-num{font-size:9em;font-weight:800;color:var(--gold);line-height:1;margin:.15em 0}
   @keyframes pulseBox{0%,100%{box-shadow:0 0 0 0 rgba(162,179,102,.7)}50%{box-shadow:0 0 0 1em rgba(162,179,102,0)}}
   @keyframes fadeIn{from{opacity:0}to{opacity:1}}
@@ -232,7 +235,7 @@
   <div id="slides"></div>
   <div class="soon" id="soon"></div>
   <div class="urgent" id="urgent"></div>
-  <div class="sleep" id="sleep"></div>
+  <div class="sleep" id="sleep"><div class="sl" id="sleepTxt"></div></div>
   <div class="adhan" id="adhan"><div class="art" id="adhanArt"></div>
     <div class="t1">حان الآن موعد أذان</div><div class="t2" id="adhanName"></div>
     <div class="t3">﴿ إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا ﴾</div></div>
@@ -687,7 +690,11 @@ function tick(){
   const n2=riyadhNow(), soonEl=document.getElementById("soon"), ad=document.getElementById("adhan");
   const cur = np.today.filter(p=>!p.sun).find(p=> n2.h>=p.h && n2.h < p.h + ADHAN_NOTICE_MIN/60);
   const prayOff = OFFICE_PRAYERS.some(t=>{ const [a,b]=t.split(":").map(Number), st=a+b/60; return n2.h>=st && n2.h < st + PRAYER_OFF_MIN/60; });
-  document.getElementById("sleep").classList.toggle("on", CONTROL.mode==="إطفاء" || (CONTROL.mode!=="تشغيل دائم" && (!isWorkTime() || prayOff)));
+  const sleeping = CONTROL.mode==="إطفاء" || (CONTROL.mode!=="تشغيل دائم" && (!isWorkTime() || prayOff));
+  document.getElementById("sleep").classList.toggle("on", sleeping);
+  if (sleeping){ const st=document.getElementById("sleepTxt"), sec=Math.floor(Date.now()/1000);
+    st.innerHTML = (prayOff ? "حان وقت الصلاة" : "جمعية يعمر للعناية بالمساجد") + "<small>" + now.toLocaleTimeString("ar-SA",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Riyadh"}) + "</small>";
+    if (sec % 60 === 0 || !st.style.top){ st.style.top=(25+Math.random()*50)+"%"; st.style.left=(25+Math.random()*50)+"%"; } }   // يتحرك كل دقيقة عشان ما تحترق الشاشة
   window.__lastTick = Date.now();
   if (cur){ if(!ad.classList.contains("on")){ document.getElementById("adhanName").textContent=cur.n;
       document.getElementById("adhanArt").innerHTML = mosqueSVG("adh").replace('class="fill" x="0" y="300" width="320" height="0"','class="fill" x="0" y="0" width="320" height="300"'); ad.classList.add("on"); } }
