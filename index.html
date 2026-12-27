@@ -171,6 +171,8 @@
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-.6em)}}
   /* التحية */
   .greet .hello{font-size:7em;font-weight:800;line-height:1.1}
+  .greet .guest{font-family:"DGShamael",sans-serif;font-size:5.2em;color:var(--gold2);line-height:1.2;margin-top:.15em}
+  .greet .guest:empty{display:none}
   .greet .dates{display:flex;gap:1.4em;justify-content:center;margin-top:1.6em}
   .greet .dates div{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.18);border-radius:1.2em;padding:.8em 1.6em;font-size:1.7em;backdrop-filter:blur(6px)}
   .friday{margin-top:1.6em;font-size:2em;color:var(--gold);font-family:"Amiri",serif;font-weight:700}
@@ -473,10 +475,15 @@ const shown = (r,i)=> (r[i]||"").trim()!=="لا";
 const fmtNum = v => /^\d{4,}$/.test(v) ? Number(v).toLocaleString("en-US") : v;
 function replaceArr(arr, items){ if(items && items.length){ arr.length=0; arr.push(...items); } }
 let SHEET_SNAPSHOT = null;
+// 🤝 ترحيب الضيوف (من تبويب «الترحيب» اللي يعبّيه سكربت الحجوزات تلقائياً)
+let WELCOME_ROWS = [];
+const activeWelcome = () => { const t=Date.now(); const w=WELCOME_ROWS.filter(r=>t>=r.from&&t<=r.to); return w.length ? [...new Set(w.map(r=>r.name))].join(" و ") : null; };
 async function loadSheet(){
   if(!CONTENT_SHEET_ID) return null;
-  const [news,tick,ayat,had,quiz,mosq] = await Promise.all(["الأخبار","رسائل الشريط","الآيات","الأحاديث","هل تعلم","المساجد"].map(sheetTab));
-  const snap = JSON.stringify([news,tick,ayat,had,quiz,mosq]);
+  const [news,tick,ayat,had,quiz,mosq,welc] = await Promise.all(["الأخبار","رسائل الشريط","الآيات","الأحاديث","هل تعلم","المساجد","الترحيب"].map(sheetTab));
+  const snap = JSON.stringify([news,tick,ayat,had,quiz,mosq,welc]);
+  const okT = v => /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(v||"");
+  if(welc) WELCOME_ROWS = welc.filter(r=>okT(r[1])&&okT(r[2])).map(r=>({name:r[0], from:new Date(r[1].replace(" ","T")+":00+03:00").getTime(), to:new Date(r[2].replace(" ","T")+":00+03:00").getTime()}));
   if(news) replaceArr(NEWS, news.filter(r=>shown(r,1)).map(r=>r[0]));
   if(tick) replaceArr(TICKER, tick.filter(r=>shown(r,1)).map(r=>r[0]));
   if(ayat) replaceArr(TEXTS, ayat.filter(r=>shown(r,2)).map(r=>({t:r[0], s:r[1]||"", q:true})));
@@ -489,8 +496,8 @@ async function loadSheet(){
   return snap;
 }
 // كل 5 دقائق: لو تغيّر الجدول، الشاشة تحدّث نفسها
-setInterval(async()=>{ if(!SHEET_SNAPSHOT) return; const [a,b,c,d,e,f]=await Promise.all(["الأخبار","رسائل الشريط","الآيات","الأحاديث","هل تعلم","المساجد"].map(sheetTab));
-  if(!a&&!b&&!c&&!d&&!e&&!f) return; if(JSON.stringify([a,b,c,d,e,f])!==SHEET_SNAPSHOT) location.reload(); }, 5*60*1000);
+setInterval(async()=>{ if(!SHEET_SNAPSHOT) return; const [a,b,c,d,e,f,g]=await Promise.all(["الأخبار","رسائل الشريط","الآيات","الأحاديث","هل تعلم","المساجد","الترحيب"].map(sheetTab));
+  if(!a&&!b&&!c&&!d&&!e&&!f) return; if(JSON.stringify([a,b,c,d,e,f,g])!==SHEET_SNAPSHOT) location.reload(); }, 5*60*1000);
 
 async function start(){
   SHEET_SNAPSHOT = await loadSheet();
@@ -498,7 +505,7 @@ async function start(){
 const S = [];
 // 0) التحية حسب الوقت
 S.push({ kind:"greet", html:`<section class="slide center greet"><span class="pill in d1">أهلًا وسهلًا بكم</span>
-  <div class="hello in d2" data-hello></div><p class="lead in d3" style="margin-inline:auto">في جمعية يعمر للعناية بالمساجد.. نسعد بزيارتكم</p>
+  <div class="hello in d2" data-hello></div><div class="guest in d2" data-guest></div><p class="lead in d3" style="margin-inline:auto" data-lead>في جمعية يعمر للعناية بالمساجد.. نسعد بزيارتكم</p>
   <div class="dates in d3"><div data-hijri></div><div data-greg></div></div><div class="friday in d4" data-fri></div></section>` });
 // 1) الآية — تظهر كلمة كلمة
 S.push({ kind:"verse", html:`<section class="slide"><div class="content">
@@ -642,7 +649,10 @@ function show(n){
 
   if (def.kind==="greet"){
     const n=riyadhNow(), now=new Date();
-    s.querySelector("[data-hello]").textContent = n.h<12 ? "صباح الخير" : "مساء الخير";
+    const w = activeWelcome();
+    s.querySelector("[data-hello]").textContent = w ? "حيّاكم الله" : (n.h<12 ? "صباح الخير" : "مساء الخير");
+    s.querySelector("[data-guest]").textContent = w || "";
+    s.querySelector("[data-lead]").textContent = w ? "جمعية يعمر للعناية بالمساجد تتشرف بزيارتكم" : "في جمعية يعمر للعناية بالمساجد.. نسعد بزيارتكم";
     try{ s.querySelector("[data-hijri]").textContent = now.toLocaleDateString("ar-SA-u-ca-islamic-umalqura",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Riyadh"}); }catch(e){}
     s.querySelector("[data-greg]").textContent = now.toLocaleDateString("ar-EG",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Riyadh"});
     const fri = new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:"Asia/Riyadh"}).format(now)==="Fri";
@@ -677,7 +687,12 @@ function show(n){
   const photos = def.kind==="project" ? (PROJECTS[def.pi].photos||[]) : [];
   nextBg(photos.length ? photos[(cycle+0) % photos.length] : null);
 }
-function next(){ idx=(idx+1)%slides.length; if(idx===0) cycle++; show(idx); tick(); }
+let sinceGreet=0;
+function next(){
+  const gi = S.findIndex(d=>d.kind==="greet");
+  // وقت زيارة ضيف: شريحة الترحيب تظهر بعد كل شريحتين
+  if (activeWelcome() && gi>-1 && idx!==gi && ++sinceGreet>2){ sinceGreet=0; show(gi); tick(); return; }
+  idx=(idx+1)%slides.length; if(idx===0) cycle++; if(idx===gi) sinceGreet=0; show(idx); tick(); }
 const dayNo = Math.floor(Date.now()/86400000);   // كل يوم يبدأ بآية وحديث وسؤال مختلف
 cycle = dayNo - 1; next(); setInterval(next, SLIDE_SECONDS*1000); setInterval(tick, 1000);
 
