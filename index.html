@@ -655,11 +655,7 @@ if (!LITE && !/[?&]lite=0/.test(location.search)) setTimeout(()=>{ let f=0; cons
 let wakeLock=null;
 async function keepAwake(){ try{ if("wakeLock" in navigator && document.visibilityState==="visible") wakeLock = await navigator.wakeLock.request("screen"); }catch(e){} }
 keepAwake(); document.addEventListener("visibilitychange", keepAwake);
-// شاشات webOS (LG / LEVEL) وغيرها: فيديو صغير مخفي يشتغل باستمرار عشان شاشة التوقف ما تطلع
-(function(){ const v=document.createElement("video"); v.src="keepalive.mp4"; v.muted=true; v.loop=true; v.autoplay=true; v.playsInline=true;
-  v.setAttribute("muted",""); v.setAttribute("playsinline","");
-  v.style.cssText="position:fixed;bottom:0;left:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1";
-  document.body.appendChild(v); const p=()=>v.play().catch(()=>{}); p(); setInterval(()=>{ if(v.paused) p(); }, 30000); })(); setInterval(()=>{ if(!wakeLock || wakeLock.released) keepAwake(); }, 60000);
+// (أُلغي الفيديو المخفي: متصفح التلفزيون يعرضه بملء الشاشة أسود) setInterval(()=>{ if(!wakeLock || wakeLock.released) keepAwake(); }, 60000);
 
 /* الغبار الذهبي */
 (function(){
