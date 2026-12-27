@@ -483,26 +483,31 @@ function replaceArr(arr, items){ if(items && items.length){ arr.length=0; arr.pu
 let SHEET_SNAPSHOT = null;
 // 🤝 ترحيب الضيوف (من تبويب «الترحيب» اللي يعبّيه سكربت الحجوزات تلقائياً)
 let WELCOME_ROWS = [];
+function setWelcome(welc){ const okT = v => /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(v||"");
+  WELCOME_ROWS = welc.filter(r=>okT(r[1])&&okT(r[2])).map(r=>({name:r[0], from:new Date(r[1].replace(" ","T")+":00+03:00").getTime(), to:new Date(r[2].replace(" ","T")+":00+03:00").getTime()})); }
 // 🎛️ تبويب «التحكم»: حالة الشاشة + رسالة عاجلة + ترحيب فوري (يُقرأ كل دقيقة بدون إعادة تحميل)
 const CONTROL = { mode:"تلقائي", msg:"", welcomeNow:false };
 async function fetchControl(){
-  const rows = await sheetTab("التحكم"); if(!rows) return;
+  const [rows, welc] = await Promise.all([sheetTab("التحكم"), sheetTab("الترحيب")]);
+  if (welc) setWelcome(welc);
+  const wa = !!activeWelcome(); if (wa && !window.__wasWelcome) window.__welcomeJump = true; window.__wasWelcome = wa;
+  if(!rows) return;
   const get = k => { const r=rows.find(r=>r[0]===k); return r ? (r[1]||"").trim() : null; };
   const mode=get("حالة الشاشة"), msg=get("رسالة عاجلة"), wn=get("عرض الترحيب الحين");
   if (mode===null && msg===null) return;   // مو تبويب التحكم
   CONTROL.mode = ["تلقائي","تشغيل دائم","إطفاء"].includes(mode) ? mode : "تلقائي";
   CONTROL.msg = msg||""; CONTROL.welcomeNow = wn==="نعم";
   const u=document.getElementById("urgent");
+  const wb = !!activeWelcome(); if (wb && !wa) window.__welcomeJump = true; window.__wasWelcome = wb;
   if(u){ const show = CONTROL.msg && !CONTROL.welcomeNow; u.textContent = show ? CONTROL.msg : ""; u.classList.toggle("on", !!show); }
 }
-setInterval(fetchControl, 60*1000);
+setInterval(fetchControl, 20*1000);   // التحكم والترحيب كل 20 ثانية
 const activeWelcome = () => { if (CONTROL.welcomeNow && CONTROL.msg) return CONTROL.msg; const t=Date.now(); const w=WELCOME_ROWS.filter(r=>t>=r.from&&t<=r.to); return w.length ? [...new Set(w.map(r=>r.name))].join(" و ") : null; };
 async function loadSheet(){
   if(!CONTENT_SHEET_ID) return null;
   const [news,tick,ayat,had,quiz,mosq,welc] = await Promise.all(["الأخبار","رسائل الشريط","الآيات","الأحاديث","هل تعلم","المساجد","الترحيب"].map(sheetTab));
-  const snap = JSON.stringify([news,tick,ayat,had,quiz,mosq,welc]);
-  const okT = v => /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(v||"");
-  if(welc) WELCOME_ROWS = welc.filter(r=>okT(r[1])&&okT(r[2])).map(r=>({name:r[0], from:new Date(r[1].replace(" ","T")+":00+03:00").getTime(), to:new Date(r[2].replace(" ","T")+":00+03:00").getTime()}));
+  const snap = JSON.stringify([news,tick,ayat,had,quiz,mosq]);
+  if(welc) setWelcome(welc);
   if(news) replaceArr(NEWS, news.filter(r=>shown(r,1)).map(r=>r[0]));
   if(tick) replaceArr(TICKER, tick.filter(r=>shown(r,1)).map(r=>r[0]));
   if(ayat) replaceArr(TEXTS, ayat.filter(r=>shown(r,2)).map(r=>({t:r[0], s:r[1]||"", q:true})));
@@ -515,8 +520,8 @@ async function loadSheet(){
   return snap;
 }
 // كل 5 دقائق: لو تغيّر الجدول، الشاشة تحدّث نفسها
-setInterval(async()=>{ if(!SHEET_SNAPSHOT) return; const [a,b,c,d,e,f,g]=await Promise.all(["الأخبار","رسائل الشريط","الآيات","الأحاديث","هل تعلم","المساجد","الترحيب"].map(sheetTab));
-  if(!a&&!b&&!c&&!d&&!e&&!f) return; if(JSON.stringify([a,b,c,d,e,f,g])!==SHEET_SNAPSHOT) location.reload(); }, 5*60*1000);
+setInterval(async()=>{ if(!SHEET_SNAPSHOT) return; const [a,b,c,d,e,f]=await Promise.all(["الأخبار","رسائل الشريط","الآيات","الأحاديث","هل تعلم","المساجد"].map(sheetTab));
+  if(!a&&!b&&!c&&!d&&!e&&!f) return; if(JSON.stringify([a,b,c,d,e,f])!==SHEET_SNAPSHOT) location.reload(); }, 5*60*1000);
 
 async function start(){
   SHEET_SNAPSHOT = await loadSheet(); await fetchControl();
@@ -710,7 +715,7 @@ let sinceGreet=0;
 function next(){
   const gi = S.findIndex(d=>d.kind==="greet");
   // وقت زيارة ضيف: شريحة الترحيب تظهر بعد كل شريحتين
-  if (activeWelcome() && gi>-1 && idx!==gi && ++sinceGreet>2){ sinceGreet=0; show(gi); tick(); return; }
+  if (activeWelcome() && gi>-1 && idx!==gi && (window.__welcomeJump || ++sinceGreet>2)){ window.__welcomeJump=false; sinceGreet=0; show(gi); tick(); return; }
   idx=(idx+1)%slides.length; if(idx===0) cycle++; if(idx===gi) sinceGreet=0; show(idx); tick(); }
 const dayNo = Math.floor(Date.now()/86400000);   // كل يوم يبدأ بآية وحديث وسؤال مختلف
 cycle = dayNo - 1; next(); setInterval(next, SLIDE_SECONDS*1000); setInterval(tick, 1000);
