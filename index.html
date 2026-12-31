@@ -790,11 +790,19 @@ function show(n){
 let sinceGreet=0;
 function next(){
   const gi = S.findIndex(d=>d.kind==="greet");
-  // وقت زيارة ضيف: شريحة الترحيب تظهر بعد كل شريحتين
-  if (activeWelcome() && gi>-1 && idx!==gi && (window.__welcomeJump || ++sinceGreet>2)){ window.__welcomeJump=false; sinceGreet=0; show(gi); tick(); return; }
+  // وقت زيارة ضيف: شريحة الترحيب ثابتة لين ينتهي الاجتماع (بدون تقليب الشرائح)
+  const w = activeWelcome();
+  if (w && gi>-1){
+    if (idx!==gi || window.__welcomeJump || window.__pinnedGuest!==w){ window.__welcomeJump=false; window.__pinnedGuest=w; idx=gi; sinceGreet=0; show(gi); }
+    document.getElementById("progBar").style.width="0";   // ما فيه شريط تقدم وهي ثابتة
+    tick(); return;
+  }
+  window.__pinnedGuest=null;
   idx=(idx+1)%slides.length; if(idx===0) cycle++; if(idx===gi) sinceGreet=0; show(idx); tick(); }
 const dayNo = Math.floor(Date.now()/86400000);   // كل يوم يبدأ بآية وحديث وسؤال مختلف
 cycle = dayNo - 1; next(); setInterval(next, SLIDE_SECONDS*1000); setInterval(tick, 1000);
+// أول ما يبدأ وقت الضيف تنتقل الشاشة للترحيب فوراً (ما تنتظر نهاية الشريحة)
+setInterval(()=>{ const w=activeWelcome(), gi=S.findIndex(d=>d.kind==="greet"); if (w && gi>-1 && (idx!==gi || window.__pinnedGuest!==w)) next(); }, 1000);
 
 }
 start();
